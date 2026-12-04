@@ -1,0 +1,10 @@
+{
+  "name": "Default Product",
+  "sections": {
+    "main": {
+      "type": "product-page",
+      "settings": {}
+    }
+  },
+  "order": ["main"]
+}

@@ -1,0 +1,24 @@
+{% comment %} Media Render Snippet {% endcomment %}
+{% assign media = media | default: nil %}
+{% assign model_viewer = model_viewer | default: false %}
+{% assign width = width | default: nil %}
+{% assign height = height | default: nil %}
+{% assign lazy = lazy | default: true %}
+
+{% if media == blank %}
+  <div class="media-placeholder" style="{% if width %}width: {{ width }}px;{% endif %} {% if height %}height: {{ height }}px;{% endif %} background: var(--color-bg-tertiary); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--color-text-muted); font-size: 0.75rem;">No image</div>
+{% elsif media.media_type == 'image' %}
+  <img src="{{ media | image_url: width: width, height: height }}" alt="{{ media.alt | escape }}" loading="{{ lazy | lazy_loading }}" width="{{ width }}" height="{{ height }}" class="media media--image" style="{% if width %}width: {{ width }}px;{% endif %} {% if height %}height: {{ height }}px;{% endif %} object-fit: cover; border-radius: var(--radius-sm);">
+{% elsif media.media_type == 'video' or media.media_type == 'external_video' %}
+  {% if media.media_type == 'external_video' %}
+    <div class="media media--external-video" style="{% if width %}width: {{ width }}px;{% endif %} {% if height %}height: {{ height }}px;{% endif %} position: relative; border-radius: var(--radius-md); overflow: hidden; background: var(--color-bg-primary);">{{ media | external_video_tag: image_size: "#{width}x#{height}" }}</div>
+  {% else %}
+    <video class="media media--video" style="{% if width %}width: {{ width }}px;{% endif %} {% if height %}height: {{ height }}px;{% endif %} object-fit: cover; border-radius: var(--radius-md);" muted playsinline loop><source src="{{ media | video_url }}" type="video/mp4"></video>
+  {% endif %}
+{% elsif media.media_type == 'model' and model_viewer %}
+  <model-viewer class="media media--model" src="{{ media.sources[0].url }}" ios-src="{{ media.sources[1].url }}" alt="{{ media.alt | escape }}" style="{% if width %}width: {{ width }}px;{% endif %} {% if height %}height: {{ height }}px;{% endif %}" camera-controls touch-action="pan-y" loading="{{ lazy }}" poster="{{ media.preview_image | image_url: width: width, height: height }}"></model-viewer>
+{% elsif media.media_type == 'model' %}
+  <img src="{{ media.preview_image | image_url: width: width, height: height }}" alt="{{ media.alt | escape }}" loading="{{ lazy }}" width="{{ width }}" height="{{ height }}" class="media media--model-poster" style="{% if width %}width: {{ width }}px;{% endif %} {% if height %}height: {{ height }}px;{% endif %} object-fit: cover; border-radius: var(--radius-md);">
+{% else %}
+  <div class="media-placeholder" style="{% if width %}width: {{ width }}px;{% endif %} {% if height %}height: {{ height }}px;{% endif %} background: var(--color-bg-tertiary); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; color: var(--color-text-muted); font-size: 0.75rem;">Unsupported media</div>
+{% endif %}

@@ -1,0 +1,35 @@
+{% schema %}
+{
+  "name": "Featured Collection",
+  "tag": "section",
+  "class": "featured-collection",
+  "settings": [
+    { "type": "text", "id": "title", "label": "Heading", "default": "Featured Products" },
+    { "type": "collection", "id": "collection", "label": "Collection" },
+    { "type": "range", "id": "products_to_show", "label": "Products to Show", "min": 1, "max": 20, "step": 1, "default": 4 },
+    { "type": "range", "id": "columns_desktop", "label": "Columns (Desktop)", "min": 2, "max": 5, "step": 1, "default": 4 }
+  ],
+  "presets": [{ "name": "Featured Collection" }]
+}
+{% endschema %}
+
+{% assign collection = collections[section.settings.collection.handle] %}
+{% assign products = collection.products | slice: 0, section.settings.products_to_show %}
+
+<section class="featured-collection">
+  <div class="container">
+    <div class="featured-collection__header">
+      <h2 class="featured-collection__title">{{ section.settings.title }}</h2>
+      {% if collection != blank %}
+        <a href="{{ collection.url }}" class="featured-collection__view-all">View all →</a>
+      {% endif %}
+    </div>
+    {% if products != blank and products.size > 0 %}
+      <div class="featured-collection__grid" style="--columns: {{ section.settings.columns_desktop }};">
+        {% for product in products %}{% render 'product-card', product: product %}{% endfor %}
+      </div>
+    {% else %}
+      <p style="text-align: center; color: var(--color-text-muted); padding: var(--space-3xl);">No products found.</p>
+    {% endif %}
+  </div>
+</section>

@@ -1,0 +1,38 @@
+{% schema %}
+{
+  "name": "Hero",
+  "tag": "section",
+  "class": "hero",
+  "settings": [
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Confidence in every step" },
+    { "type": "textarea", "id": "subheading", "label": "Subheading", "default": "Engineered for the moments that matter most." },
+    { "type": "text", "id": "primary_button_text", "label": "Primary Button Text", "default": "Shop Now" },
+    { "type": "url", "id": "primary_button_link", "label": "Primary Button Link" },
+    { "type": "text", "id": "secondary_button_text", "label": "Secondary Button Text", "default": "Learn More" },
+    { "type": "url", "id": "secondary_button_link", "label": "Secondary Button Link" },
+    { "type": "image_picker", "id": "background_image", "label": "Background Image" },
+    { "type": "range", "id": "min_height", "label": "Min Height (vh)", "min": 50, "max": 100, "step": 5, "default": 70 }
+  ],
+  "presets": [{ "name": "Hero" }]
+}
+{% endschema %}
+
+<section class="hero" style="min-height: {{ section.settings.min_height }}vh;">
+  {% if section.settings.background_image %}
+    <div class="hero__bg" style="background-image: url('{{ section.settings.background_image | image_url: width: 1920 }}');"></div>
+  {% endif %}
+  <div class="container hero__content">
+    <h1 class="hero__heading">{{ section.settings.heading }}</h1>
+    {% if section.settings.subheading != blank %}
+      <p class="hero__subheading">{{ section.settings.subheading }}</p>
+    {% endif %}
+    <div class="hero__cta">
+      {% if section.settings.primary_button_text != blank and section.settings.primary_button_link != blank %}
+        <a href="{{ section.settings.primary_button_link }}" class="btn btn--primary btn--lg">{{ section.settings.primary_button_text }}</a>
+      {% endif %}
+      {% if section.settings.secondary_button_text != blank and section.settings.secondary_button_link != blank %}
+        <a href="{{ section.settings.secondary_button_link }}" class="btn btn--secondary btn--lg">{{ section.settings.secondary_button_text }}</a>
+      {% endif %}
+    </div>
+  </div>
+</section>

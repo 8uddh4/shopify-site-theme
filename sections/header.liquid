@@ -1,0 +1,104 @@
+{% schema %}
+{
+  "name": "Header",
+  "tag": "header",
+  "class": "header",
+  "settings": [
+    { "type": "checkbox", "id": "transparent", "label": "Transparent on Home", "default": true },
+    { "type": "checkbox", "id": "blur_scroll", "label": "Blur on Scroll", "default": true },
+    { "type": "checkbox", "id": "show_cart", "label": "Show Cart", "default": true },
+    { "type": "checkbox", "id": "show_search", "label": "Show Search", "default": false }
+  ],
+  "blocks": [
+    { "type": "menu", "name": "Navigation Menu", "settings": [{ "type": "link_list", "id": "menu", "label": "Menu" }] }
+  ],
+  "presets": [{ "name": "Header", "blocks": [{ "type": "menu" }] }]
+}
+{% endschema %}
+
+<header class="header glass" style="--header-bg: transparent; z-index: var(--z-sticky);" role="banner" data-transparent="{{ section.settings.transparent }}" data-blur-scroll="{{ section.settings.blur_scroll }}">
+  <div class="container header__inner">
+    <a href="{{ routes.root_url }}" class="header__logo" aria-label="{{ shop.name }}">
+      {% if section.settings.logo %}
+        {{ section.settings.logo | image_tag: width: 160, height: 40, loading: "eager" }}
+      {% else %}
+        <span class="header__logo-text">{{ settings.brand_name }}</span>
+        {% if settings.brand_tagline != blank %}
+          <span class="header__logo-tagline">{{ settings.brand_tagline }}</span>
+        {% endif %}
+      {% endif %}
+    </a>
+
+    <nav class="header__nav" role="navigation" aria-label="Main navigation">
+      {% for block in section.blocks %}
+        {% if block.type == 'menu' and block.settings.menu != blank %}
+          <ul class="header__menu" role="list">
+            {% for link in block.settings.menu.links %}
+              <li><a href="{{ link.url }}" class="header__menu-link {% if link.active %}is-active{% endif %}">{{ link.title }}</a></li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      {% endfor %}
+    </nav>
+
+    <div class="header__actions">
+      {% if section.settings.show_search %}
+        <button class="header__search-btn" aria-label="Search" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        </button>
+      {% endif %}
+
+      {% if section.settings.show_cart %}
+        <a href="{{ routes.cart_url }}" class="header__cart glass" aria-label="Cart {{ cart.item_count }}">
+          <svg class="icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1 4 4v4"></path></svg>
+          {% if cart.item_count > 0 %}
+            <span class="header__cart-count">{{ cart.item_count }}</span>
+          {% endif %}
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<style>
+  .header { position: sticky; top: 0; background: var(--header-bg); border-bottom: 1px solid var(--color-border); transition: background var(--anim-duration) ease, border-color var(--anim-duration) ease, box-shadow var(--anim-duration) ease; }
+  .header[data-blur-scroll="true"].scrolled { background: var(--color-bg-secondary); backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur)); border-color: var(--color-border); box-shadow: var(--shadow-md); }
+  .header__inner { display: flex; align-items: center; justify-content: space-between; height: 72px; gap: var(--space-lg); }
+  @media (max-width: 768px) { .header__inner { height: 64px; } }
+
+  .header__logo { text-decoration: none; color: var(--color-text-primary); flex-shrink: 0; display: flex; align-items: center; gap: var(--space-xs); }
+  .header__logo-text { font-family: var(--font-heading); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; background: linear-gradient(135deg, var(--color-text-primary), var(--color-accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .header__logo-tagline { font-size: 0.625rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-accent); opacity: 0.8; margin-top: -4px; }
+
+  .header__nav { flex: 1; display: flex; justify-content: center; }
+  .header__menu { display: flex; gap: var(--space-xs); list-style: none; margin: 0; padding: 0; }
+  @media (max-width: 768px) { .header__nav { display: none; } }
+  .header__menu-link { padding: var(--space-sm) var(--space-md); font-size: 0.875rem; font-weight: 500; color: var(--color-text-secondary); border-radius: var(--radius-md); transition: all var(--anim-duration) ease; position: relative; }
+  .header__menu-link::after { content: ''; position: absolute; bottom: 4px; left: 50%; width: 0; height: 2px; background: var(--color-accent); transition: all var(--anim-duration) ease; transform: translateX(-50%); border-radius: 2px; }
+  .header__menu-link:hover { color: var(--color-text-primary); background: var(--color-bg-tertiary); }
+  .header__menu-link:hover::after { width: 80%; }
+  .header__menu-link.is-active { color: var(--color-accent); }
+  .header__menu-link.is-active::after { width: 80%; }
+
+  .header__actions { display: flex; align-items: center; gap: var(--space-sm); flex-shrink: 0; }
+  .header__search-btn { padding: var(--space-sm); color: var(--color-text-secondary); border-radius: var(--radius-md); transition: all var(--anim-duration) ease; }
+  .header__search-btn:hover { color: var(--color-text-primary); background: var(--color-bg-tertiary); }
+
+  .header__cart { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; color: var(--color-text-secondary); border-radius: var(--radius-md); transition: all var(--anim-duration) ease; }
+  .header__cart:hover { color: var(--color-text-primary); background: var(--color-bg-tertiary); }
+  .header__cart-count { position: absolute; top: 4px; right: 4px; min-width: 18px; height: 18px; background: var(--color-accent); color: var(--color-bg-primary); font-size: 10px; font-weight: 700; border-radius: var(--radius-full); display: flex; align-items: center; justify-content: center; padding: 0 5px; animation: pulse-glow 2s ease-in-out infinite; }
+</style>
+
+<script>
+  (function() {
+    const header = document.currentScript.closest('.header');
+    if (!header || header.dataset.blurScroll !== 'true') return;
+
+    let lastScroll = 0;
+    window.addEventListener('scroll', () => {
+      const scrolled = window.scrollY > 20;
+      header.classList.toggle('scrolled', scrolled);
+      lastScroll = window.scrollY;
+    }, { passive: true });
+  })();
+</script>

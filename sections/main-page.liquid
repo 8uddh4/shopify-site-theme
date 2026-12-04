@@ -1,0 +1,12 @@
+{% schema %}
+{ "name": "Main Page", "tag": "section", "class": "main-page", "settings": [{ "type": "checkbox", "id": "show_title", "label": "Show Page Title", "default": true }], "presets": [{ "name": "Main Page" }] }
+{% endschema %}
+
+<div class="main-page">
+  <div class="container">
+    {% if section.settings.show_title and page.title != blank %}
+      <header class="main-page__header" style="margin-bottom: var(--space-xl);"><h1 class="main-page__title">{{ page.title }}</h1></header>
+    {% endif %}
+    <div class="main-page__content rte">{{ page.content }}</div>
+  </div>
+</div>

@@ -1,0 +1,28 @@
+{% comment %} Product Card Snippet {% endcomment %}
+{% assign product = product | default: nil %}{% if product == blank %}{% return {% endif %}
+{% assign featured_image = product.featured_media | default: product.images.first %}
+{% assign on_sale = product.compare_at_price > product.price %}
+
+<article class="product-card" itemscope itemtype="https://schema.org/Product">
+  <a href="{{ product.url }}" class="product-card__link" itemprop="url">
+    <div class="product-card__image-wrapper">
+      {% if featured_image %}<img src="{{ featured_image | image_url: width: 600 }}" alt="{{ featured_image.alt | default: product.title | escape }}" loading="lazy" class="product-card__image" itemprop="image">{% else %}<div class="product-card__image-placeholder" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--color-text-muted); font-size: 0.75rem; background: var(--color-bg-tertiary);">No image</div>{% endif %}
+      {% if on_sale %}<span class="product-card__badge product-card__badge--sale">Sale</span>{% endif %}
+    </div>
+    <div class="product-card__info">
+      <p class="product-card__vendor" itemprop="brand">{{ product.vendor }}</p>
+      <h3 class="product-card__title" itemprop="name">{{ product.title | truncate: 50 }}</h3>
+      <div class="product-card__price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+        <meta itemprop="priceCurrency" content="{{ cart.currency.iso_code }}">
+        <meta itemprop="availability" content="https://schema.org/InStock">
+        <span class="product-card__current-price" itemprop="price" content="{{ product.price | money_without_currency }}">{{ product.price | money }}</span>
+        {% if on_sale %}<span class="product-card__compare-price">{{ product.compare_at_price | money }}</span>{% endif %}
+      </div>
+    </div>
+  </a>
+  <form action="/cart/add" method="post" class="product-card__form">
+    <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+    <input type="hidden" name="quantity" value="1">
+    <button type="submit" class="btn btn--secondary product-card__addtocart" {% unless product.selected_or_first_available_variant.available %}disabled{% endunless %}>{{ 'products.product.add_to_cart' | t }}</button>
+  </form>
+</article>

@@ -1,0 +1,48 @@
+{% schema %}
+{
+  "name": "Main Collection",
+  "tag": "section",
+  "class": "main-collection",
+  "settings": [
+    { "type": "range", "id": "products_per_page", "label": "Products per Page", "min": 12, "max": 48, "step": 4, "default": 24 },
+    { "type": "range", "id": "columns_desktop", "label": "Columns (Desktop)", "min": 2, "max": 5, "step": 1, "default": 4 },
+    { "type": "checkbox", "id": "show_sort", "label": "Show Sort", "default": true }
+  ],
+  "presets": [{ "name": "Main Collection" }]
+}
+{% endschema %}
+
+<div class="main-collection">
+  <div class="container">
+    <header class="main-collection__header">
+      <h1 class="main-collection__title">{{ collection.title }}</h1>
+      {% if collection.description != blank %}<div class="main-collection__description rte">{{ collection.description }}</div>{% endif %}
+    </header>
+    <div class="main-collection__toolbar">
+      {% if section.settings.show_sort %}
+        <div class="main-collection__sort">
+          <label for="sort-by" class="visually-hidden">Sort by</label>
+          <select id="sort-by" name="sort_by" class="field__input" onchange="this.form.submit()" style="width: auto; min-width: 220px;">
+            {% for option in collection.sort_options %}<option value="{{ option.value }}" {% if option.value == collection.sort_by %}selected{% endif %}>{{ option.name }}</option>{% endfor %}
+          </select>
+        </div>
+      {% endif %}
+    </div>
+    {% if collection.products.size > 0 %}
+      {% paginate collection.products by section.settings.products_per_page %}
+        <div class="main-collection__grid" style="--columns: {{ section.settings.columns_desktop }};">
+          {% for product in collection.products %}{% render 'product-card', product: product %}{% endfor %}
+        </div>
+        {% if paginate.pages > 1 %}
+          <nav class="pagination" style="display: flex; justify-content: center; gap: var(--space-sm); margin-top: var(--space-xl);" aria-label="Pagination">
+            {% if paginate.previous %}<a href="{{ paginate.previous.url }}" class="btn btn--secondary btn--sm">&laquo; Previous</a>{% else %}<span class="btn btn--secondary btn--sm" style="opacity: 0.5; pointer-events: none;">&laquo; Previous</span>{% endif %}
+            {% for page in paginate.pages %}{% if page.is_current %}<span class="btn btn--primary btn--sm" style="pointer-events: none;">{{ page.title }}</span>{% else %}<a href="{{ page.url }}" class="btn btn--secondary btn--sm">{{ page.title }}</a>{% endif %}{% endfor %}
+            {% if paginate.next %}<a href="{{ paginate.next.url }}" class="btn btn--secondary btn--sm">Next &raquo;</a>{% else %}<span class="btn btn--secondary btn--sm" style="opacity: 0.5; pointer-events: none;">Next &raquo;</span>{% endif %}
+          </nav>
+        {% endif %}
+      {% endpaginate %}
+    {% else %}
+      <p style="text-align: center; color: var(--color-text-muted); padding: var(--space-3xl);">No products found.</p>
+    {% endif %}
+  </div>
+</div>

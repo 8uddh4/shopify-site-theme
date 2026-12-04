@@ -1,0 +1,14 @@
+{% schema %}
+{ "name": "404 Page", "tag": "section", "class": "main-404", "settings": [{ "type": "text", "id": "heading", "label": "Heading", "default": "Page Not Found" }, { "type": "textarea", "id": "subheading", "label": "Subheading", "default": "Sorry, we couldn't find that page. Let's get you back on track." }, { "type": "text", "id": "button_text", "label": "Button Text", "default": "Return Home" }], "presets": [{ "name": "404 Page" }] }
+{% endschema %}
+
+<div class="main-404">
+  <div class="container">
+    <div class="main-404__content">
+      <div class="main-404__code">404</div>
+      <h2 class="main-404__heading">{{ section.settings.heading }}</h2>
+      <p class="main-404__subheading">{{ section.settings.subheading }}</p>
+      <a href="{{ routes.root_url }}" class="btn btn--primary btn--lg">{{ section.settings.button_text }}</a>
+    </div>
+  </div>
+</div>

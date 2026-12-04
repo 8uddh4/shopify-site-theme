@@ -1,0 +1,8 @@
+{% schema %}
+{ "name": "Announcement Bar", "tag": "section", "class": "announcement-bar", "settings": [{ "type": "text", "id": "text", "label": "Text", "default": "Free shipping on orders $50+ • 30-day returns • Secure checkout" }, { "type": "checkbox", "id": "show_close", "label": "Show Close Button", "default": true }], "presets": [{ "name": "Announcement Bar" }] }
+{% endschema %}
+
+<div class="announcement-bar" style="background: linear-gradient(90deg, var(--color-accent), var(--color-accent-secondary)); color: var(--color-bg-primary); padding: var(--space-sm) 0; font-size: 0.8125rem; text-align: center; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: var(--space-md);">
+  <span>{{ section.settings.text }}</span>
+  {% if section.settings.show_close %}<button type="button" style="background: none; border: none; color: inherit; cursor: pointer; padding: var(--space-xs); opacity: 0.7;" aria-label="Dismiss" onclick="this.closest('.announcement-bar').style.display='none'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>{% endif %}
+</div>

@@ -1,0 +1,16 @@
+{
+  "general": {
+    "search": { "placeholder": "Search products...", "results_for": "Results for", "no_results": "No results found" },
+    "cart": { "title": "Cart", "empty": "Your cart is empty", "subtotal": "Subtotal", "checkout": "Checkout", "continue_shopping": "Continue Shopping", "update": "Update", "remove": "Remove", "quantity": "Quantity", "price": "Price", "total": "Total", "notes": "Order Notes", "free_shipping": "Free shipping on orders $50+" },
+    "header": { "menu": "Menu", "cart": "Cart", "account": "Account", "search": "Search" },
+    "footer": { "newsletter": "Subscribe", "email_placeholder": "Enter your email", "subscribe": "Subscribe", "quick_links": "Quick Links", "customer_service": "Customer Service", "contact_us": "Contact Us", "faq": "FAQ", "shipping_info": "Shipping Info", "returns": "Returns", "privacy_policy": "Privacy Policy", "terms_of_service": "Terms of Service" },
+    "breadcrumbs": { "home": "Home" },
+    "pagination": { "previous": "Previous", "next": "Next", "page": "Page" }
+  },
+  "products": {
+    "product": { "add_to_cart": "Add to Cart", "sold_out": "Sold Out", "unavailable": "Unavailable", "quantity": "Quantity", "description": "Description", "specifications": "Specifications", "benefits": "Benefits", "reviews": "Reviews", "write_review": "Write a Review", "rating": "Rating", "in_stock": "In Stock", "low_stock": "Low Stock", "free_shipping": "Free Shipping on Orders $50+", "secure_checkout": "Secure Checkout", "easy_returns": "Easy Returns", "warranty": "1 Year Warranty" },
+    "card": { "add_to_cart": "Add to Cart", "sale": "Sale", "sold_out": "Sold Out" }
+  },
+  "collection": { "sort_by": "Sort by", "featured": "Featured", "best_selling": "Best Selling", "alphabetically_asc": "Alphabetically, A-Z", "alphabetically_desc": "Alphabetically, Z-A", "price_asc": "Price, Low to High", "price_desc": "Price, High to Low", "date_asc": "Date, Old to New", "date_desc": "Date, New to Old", "view_all": "View All" },
+  "forms": { "errors": { "required": "This field is required", "email": "Please enter a valid email address", "phone": "Please enter a valid phone number" } }
+}

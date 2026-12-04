@@ -1,0 +1,50 @@
+{
+  "name": "Home Page",
+  "sections": {
+    "announcement": { "type": "announcement-bar", "settings": { "text": "Free shipping on orders $50+ • 30-day returns • Secure checkout" } },
+    "hero": {
+      "type": "hero",
+      "settings": {
+        "heading": "Confidence in every step",
+        "subheading": "SafeStep, PupStep & TinyGuard — engineered for the moments that matter most.",
+        "primary_button_text": "Shop SafeStep",
+        "primary_button_link": "/collections/all",
+        "secondary_button_text": "View All Products",
+        "secondary_button_link": "/collections/all"
+      }
+    },
+    "trust": {
+      "type": "trust-strip",
+      "settings": {}
+    },
+    "featured_products": {
+      "type": "featured-collection",
+      "settings": {
+        "title": "Our Products",
+        "collection": "all",
+        "products_to_show": 3,
+        "columns_desktop": 3
+      }
+    },
+    "benefits": {
+      "type": "benefits-grid",
+      "settings": {
+        "heading": "Why Families Choose Us",
+        "benefits": [
+          { "icon": "🛡", "title": "Safety First", "description": "Every product tested to exceed safety standards" },
+          { "icon": "🏠", "title": "Home Solutions", "description": "Designed for real homes, real families, real life" },
+          { "icon": "💚", "title": "Lifetime Support", "description": "We're here long after the sale — always" },
+          { "icon": "🚚", "title": "Fast & Free Shipping", "description": "Orders $50+ ship free, delivered in 2-5 days" }
+        ]
+      }
+    },
+    "newsletter": {
+      "type": "newsletter",
+      "settings": {
+        "heading": "Join the confident",
+        "subheading": "Early access, exclusive offers, and tips for safer living."
+      }
+    }
+  },
+  "order": ["announcement", "hero", "trust", "featured_products", "benefits", "newsletter"]
+}

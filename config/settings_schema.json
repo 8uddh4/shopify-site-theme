@@ -1,0 +1,265 @@
+{
+  "name": "Theme Settings",
+  "settings": [
+    {
+      "type": "header",
+      "content": "🎨 Color System"
+    },
+    {
+      "type": "color",
+      "id": "color_bg_primary",
+      "label": "Background Primary",
+      "default": "#0a0a0f"
+    },
+    {
+      "type": "color",
+      "id": "color_bg_secondary",
+      "label": "Background Secondary (Glass)",
+      "default": "rgba(255,255,255,0.03)"
+    },
+    {
+      "type": "color",
+      "id": "color_bg_tertiary",
+      "label": "Background Tertiary (Hover)",
+      "default": "rgba(255,255,255,0.06)"
+    },
+    {
+      "type": "color",
+      "id": "color_text_primary",
+      "label": "Text Primary",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "color_text_secondary",
+      "label": "Text Secondary",
+      "default": "rgba(255,255,255,0.7)"
+    },
+    {
+      "type": "color",
+      "id": "color_text_muted",
+      "label": "Text Muted",
+      "default": "rgba(255,255,255,0.45)"
+    },
+    {
+      "type": "color",
+      "id": "color_accent",
+      "label": "Accent Primary",
+      "default": "#00d4aa"
+    },
+    {
+      "type": "color",
+      "id": "color_accent_glow",
+      "label": "Accent Glow",
+      "default": "rgba(0,212,170,0.4)"
+    },
+    {
+      "type": "color",
+      "id": "color_accent_secondary",
+      "label": "Accent Secondary",
+      "default": "#6366f1"
+    },
+    {
+      "type": "color",
+      "id": "color_border",
+      "label": "Border / Glass Edge",
+      "default": "rgba(255,255,255,0.08)"
+    },
+    {
+      "type": "color",
+      "id": "color_border_strong",
+      "label": "Border Strong",
+      "default": "rgba(255,255,255,0.15)"
+    },
+    {
+      "type": "color",
+      "id": "color_success",
+      "label": "Success",
+      "default": "#10b981"
+    },
+    {
+      "type": "color",
+      "id": "color_warning",
+      "label": "Warning",
+      "default": "#f59e0b"
+    },
+    {
+      "type": "color",
+      "id": "color_error",
+      "label": "Error",
+      "default": "#ef4444"
+    },
+    {
+      "type": "header",
+      "content": "🔤 Typography"
+    },
+    {
+      "type": "font_picker",
+      "id": "font_heading",
+      "label": "Heading Font",
+      "default": "system"
+    },
+    {
+      "type": "font_picker",
+      "id": "font_body",
+      "label": "Body Font",
+      "default": "system"
+    },
+    {
+      "type": "range",
+      "id": "font_scale",
+      "label": "Font Scale",
+      "min": 0.85,
+      "max": 1.15,
+      "step": 0.025,
+      "default": 1
+    },
+    {
+      "type": "header",
+      "content": "✨ Glassmorphism"
+    },
+    {
+      "type": "range",
+      "id": "glass_blur",
+      "label": "Glass Blur (px)",
+      "min": 8,
+      "max": 40,
+      "step": 2,
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "glass_opacity",
+      "label": "Glass Opacity",
+      "min": 0.02,
+      "max": 0.12,
+      "step": 0.01,
+      "default": 0.04
+    },
+    {
+      "type": "checkbox",
+      "id": "glass_gradient_border",
+      "label": "Gradient Border on Glass",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "📐 Layout"
+    },
+    {
+      "type": "range",
+      "id": "page_width",
+      "label": "Max Page Width (px)",
+      "min": 1100,
+      "max": 1600,
+      "step": 50,
+      "default": 1280
+    },
+    {
+      "type": "range",
+      "id": "space_scale",
+      "label": "Spacing Scale",
+      "min": 0.75,
+      "max": 1.5,
+      "step": 0.05,
+      "default": 1
+    },
+    {
+      "type": "header",
+      "content": "🎭 Motion"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_animations",
+      "label": "Enable Animations",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "animation_duration",
+      "label": "Base Animation Duration (ms)",
+      "min": 150,
+      "max": 500,
+      "step": 25,
+      "default": 300
+    },
+    {
+      "type": "header",
+      "content": "🛡 Trust Signals"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_trust_badges",
+      "label": "Show Trust Badges Globally",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_secure_checkout",
+      "label": "Secure Checkout Badge",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_free_shipping",
+      "label": "Free Shipping Badge",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_money_back",
+      "label": "Money Back Guarantee Badge",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "🔗 Social"
+    },
+    {
+      "type": "url",
+      "id": "social_facebook",
+      "label": "Facebook"
+    },
+    {
+      "type": "url",
+      "id": "social_instagram",
+      "label": "Instagram"
+    },
+    {
+      "type": "url",
+      "id": "social_tiktok",
+      "label": "TikTok"
+    },
+    {
+      "type": "url",
+      "id": "social_youtube",
+      "label": "YouTube"
+    },
+    {
+      "type": "header",
+      "content": "🏷 Brand"
+    },
+    {
+      "type": "text",
+      "id": "brand_name",
+      "label": "Brand Name",
+      "default": "Aegis"
+    },
+    {
+      "type": "text",
+      "id": "brand_tagline",
+      "label": "Brand Tagline",
+      "default": "Confidence in every step"
+    },
+    {
+      "type": "image_picker",
+      "id": "brand_logo",
+      "label": "Logo (optional)"
+    },
+    {
+      "type": "image_picker",
+      "id": "favicon",
+      "label": "Favicon"
+    }
+  ]
+}
