@@ -21,7 +21,7 @@
   <div class="container">
     <div class="footer__grid">
       <div class="footer__brand">
-        {% if settings.brand_logo %}
+        {% if settings.brand_logo and settings.brand_logo != blank %}
           {{ settings.brand_logo | image_tag: width: 140, height: 35 }}
         {% else %}
           <span class="footer__logo">{{ settings.brand_name }}</span>

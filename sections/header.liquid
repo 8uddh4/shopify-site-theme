@@ -19,8 +19,8 @@
 <header class="header glass" style="--header-bg: transparent; z-index: var(--z-sticky);" role="banner" data-transparent="{{ section.settings.transparent }}" data-blur-scroll="{{ section.settings.blur_scroll }}">
   <div class="container header__inner">
     <a href="{{ routes.root_url }}" class="header__logo" aria-label="{{ shop.name }}">
-      {% if section.settings.logo %}
-        {{ section.settings.logo | image_tag: width: 160, height: 40, loading: "eager" }}
+      {% if settings.brand_logo and settings.brand_logo != blank %}
+        {{ settings.brand_logo | image_tag: width: 160, height: 40, loading: "eager" }}
       {% else %}
         <span class="header__logo-text">{{ settings.brand_name }}</span>
         {% if settings.brand_tagline != blank %}
