@@ -1,6 +1,7 @@
 {% comment %}
-  High-Converting Product Page — Glassmorphism Edition
-  Reads all data from metafields: custom.specs, custom.benefits, custom.guarantee_text, custom.shipping_text
+  Premium Product Page — Glassmorphism Edition
+  Reads from metafields: custom.specs, custom.benefits, custom.guarantee_text, custom.shipping_text
+  Fixed variant selection with proper Shopify variant ID mapping
 {% endcomment %}
 
 {% schema %}
@@ -17,7 +18,9 @@
     { "type": "select", "id": "layout", "label": "Desktop Layout", "default": "split", "options": [
       { "value": "split", "label": "Split (Gallery + Info)" },
       { "value": "stacked", "label": "Stacked (Gallery above Info)" }
-    ]}
+    ]},
+    { "type": "checkbox", "id": "show_stock_status", "label": "Show Stock Status", "default": true },
+    { "type": "checkbox", "id": "show_payment_icons", "label": "Show Payment Icons", "default": true }
   ],
   "presets": [{ "name": "Product Page" }]
 }
@@ -30,49 +33,74 @@
 {% assign has_specs = specs != blank %}
 {% assign has_benefits = benefits != blank %}
 
-<div class="product-page glass" data-product-id="{{ product.id }}" data-layout="{{ section.settings.layout }}" data-sticky-atc="{{ section.settings.sticky_atc }}">
+{% comment %} Build variant lookup map for JS {% endcomment %}
+{% assign variant_map = '' %}
+{% for variant in product.variants %}
+  {% assign variant_options = '' %}
+  {% for option in variant.options_with_values %}
+    {% assign variant_options = variant_options | append: option.value | append: '||' %}
+  {% endfor %}
+  {% assign variant_map = variant_map | append: variant_options | append: '::' | append: variant.id | append: '|' %}
+{% endfor %}
+
+<div class="product-page glass"
+     data-product-id="{{ product.id }}"
+     data-layout="{{ section.settings.layout }}"
+     data-sticky-atc="{{ section.settings.sticky_atc }}"
+     data-variant-map="{{ variant_map | escape }}"
+     data-enable-zoom="{{ section.settings.enable_gallery_zoom }}">
 
   <div class="container">
     <!-- Breadcrumb -->
-    <nav class="breadcrumb" aria-label="Breadcrumb">
-      <a href="{{ routes.root_url }}" class="breadcrumb__link">Home</a>
-      <span class="breadcrumb__sep" aria-hidden="true">/</span>
-      {% if collection %}<a href="{{ collection.url }}" class="breadcrumb__link">{{ collection.title }}</a><span class="breadcrumb__sep" aria-hidden="true">/</span>{% endif %}
-      <span class="breadcrumb__current" aria-current="page">{{ product.title }}</span>
+    <nav class="breadcrumb" aria-label="Breadcrumb" style="margin-bottom: var(--space-xl); font-size: 0.8125rem;">
+      <a href="{{ routes.root_url }}" class="breadcrumb__link" style="color: var(--color-text-muted); transition: color var(--anim-duration) ease;">Home</a>
+      <span class="breadcrumb__sep" aria-hidden="true" style="color: var(--color-text-muted); margin: 0 var(--space-sm);">/</span>
+      {% if collection %}
+        <a href="{{ collection.url }}" class="breadcrumb__link" style="color: var(--color-text-muted);">{{ collection.title }}</a>
+        <span class="breadcrumb__sep" aria-hidden="true" style="color: var(--color-text-muted); margin: 0 var(--space-sm);">/</span>
+      {% endif %}
+      <span class="breadcrumb__current" aria-current="page" style="color: var(--color-text-primary); font-weight: 500;">{{ product.title }}</span>
     </nav>
 
-    <div class="product-page__grid">
+    <div class="product-page__grid" style="display: grid; gap: var(--space-2xl); align-items: start; {% if section.settings.layout == 'split' %}grid-template-columns: 1fr 1fr;{% else %}grid-template-columns: 1fr;{% endif %}">
+      @media (max-width: 1024px) { .product-page__grid { grid-template-columns: 1fr !important; } }
 
       <!-- LEFT: Gallery -->
       <div class="product-page__gallery">
-        <div class="product-page__main-image glass" style="border-radius: var(--radius-xl); overflow: hidden;">
+        <div class="product-page__main-image glass" style="aspect-ratio: 1; border-radius: var(--radius-xl); overflow: hidden; position: relative; background: var(--color-bg-tertiary);">
           {% if product.featured_media %}
-            <div class="product-page__media-wrapper">
+            <div class="product-page__media-wrapper" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;">
               {% render 'media', media: product.featured_media, model_viewer: false, lazy: false %}
+            </div>
+          {% endif %}
+          {% if product.media.size > 1 %}
+            <div class="product-page__zoom-hint" style="position: absolute; bottom: var(--space-md); right: var(--space-md); padding: var(--space-xs) var(--space-sm); background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); border-radius: var(--radius-full); font-size: 0.6875rem; color: var(--color-text-primary); display: flex; align-items: center; gap: var(--space-xs); opacity: 0; transition: opacity var(--anim-duration) ease; pointer-events: none;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <span>Hover to zoom</span>
             </div>
           {% endif %}
         </div>
 
         {% if product.media.size > 1 %}
-        <div class="product-page__thumbnails" role="list" aria-label="Product images">
+        <div class="product-page__thumbnails" role="list" aria-label="Product images" style="display: flex; gap: var(--space-sm); margin-top: var(--space-md); overflow-x: auto; padding-bottom: var(--space-xs); scroll-snap-type: x mandatory;">
           {% for media in product.media %}
             <button class="product-page__thumb glass {% if forloop.first %}is-active{% endif %}"
                     data-media-id="{{ media.id }}"
                     aria-label="View image {{ forloop.index }}"
-                    style="border-radius: var(--radius-md); overflow: hidden;">
+                    style="flex: 0 0 88px; aspect-ratio: 1; border-radius: var(--radius-md); overflow: hidden; cursor: pointer; transition: all var(--anim-duration) ease; scroll-snap-align: start; opacity: 0.6; border: 2px solid transparent;">
               {% render 'media', media: media, model_viewer: false, width: 88, height: 88 %}
             </button>
           {% endfor %}
         </div>
         {% endif %}
 
-        <!-- Trust badges inline with gallery -->
+        <!-- Trust badges inline with gallery (mobile) -->
         {% if section.settings.show_trust_badges %}
-        <div class="product-page__gallery-trust glass" style="margin-top: var(--space-lg); padding: var(--space-md); border-radius: var(--radius-md);">
-          <div class="trust-row">
-            <span class="trust-item"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Secure Checkout</span>
-            <span class="trust-item"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>Fast Shipping</span>
-            <span class="trust-item"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>Easy Returns</span>
+        <div class="product-page__gallery-trust glass" style="margin-top: var(--space-lg); padding: var(--space-md); border-radius: var(--radius-md); display: none;">
+          <div class="trust-row" style="display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-md);">
+            <span class="trust-item" style="display: inline-flex; align-items: center; gap: var(--space-xs); font-size: 0.75rem; color: var(--color-text-secondary);"><svg viewBox="0 0 24 24" width="16" height="16" style="color: var(--color-accent);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Secure Checkout</span>
+            <span class="trust-item" style="display: inline-flex; align-items: center; gap: var(--space-xs); font-size: 0.75rem; color: var(--color-text-secondary);"><svg viewBox="0 0 24 24" width="16" height="16" style="color: var(--color-accent);"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>Fast Shipping</span>
+            <span class="trust-item" style="display: inline-flex; align-items: center; gap: var(--space-xs); font-size: 0.75rem; color: var(--color-text-secondary);"><svg viewBox="0 0 24 24" width="16" height="16" style="color: var(--color-accent);"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>Easy Returns</span>
           </div>
         </div>
         {% endif %}
@@ -80,55 +108,65 @@
 
       <!-- RIGHT: Info & CTA -->
       <div class="product-page__info">
-        <div class="product-page__info-inner">
+        <div class="product-page__info-inner" style="position: sticky; top: 100px; max-height: calc(100vh - 120px); overflow-y: auto; padding-right: var(--space-xs);">
+          @media (max-width: 768px) { .product-page__info-inner { position: static; max-height: none; padding-right: 0; } }
 
           <!-- Brand Badge -->
-          <p class="product-page__brand">{{ product.vendor }}</p>
+          <p class="product-page__brand" style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-accent); font-weight: 600; margin-bottom: var(--space-xs);">{{ product.vendor }}</p>
 
           <!-- Title -->
-          <h1 class="product-page__title">{{ product.title }}</h1>
+          <h1 class="product-page__title" style="font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; margin-bottom: var(--space-md);">{{ product.title }}</h1>
 
-          <!-- Rating -->
+          <!-- Rating + Reviews -->
           {% if product.metafields.reviews.rating.value %}
-          <div class="product-page__rating glass" style="display: inline-flex; padding: var(--space-xs) var(--space-md); border-radius: var(--radius-full);" itemprop="aggregateRating" itemscope itemtype="https://schema.org/AggregateRating">
-            <span class="stars" aria-label="{{ product.metafields.reviews.rating.value }} out of 5 stars">
-              {% for i in (1..5) %}
-                <span class="star {% if i <= product.metafields.reviews.rating.value %}filled{% endif %}">★</span>
-              {% endfor %}
+          <div class="product-page__rating glass" style="display: inline-flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) var(--space-md); border-radius: var(--radius-full); margin-bottom: var(--space-md);" itemprop="aggregateRating" itemscope itemtype="https://schema.org/AggregateRating">
+            <span class="stars" aria-label="{{ product.metafields.reviews.rating.value }} out of 5 stars" style="display: flex; gap: 2px; color: var(--color-warning); font-size: 1.125rem;">
+              {% for i in (1..5) %}<span class="star {% if i <= product.metafields.reviews.rating.value %}filled{% endif %}">★</span>{% endfor %}
             </span>
-            <span class="rating-count">({{ product.metafields.reviews.count.value }})</span>
+            <a href="#reviews" class="rating-count" style="font-size: 0.875rem; color: var(--color-text-muted); text-decoration: underline; text-underline-offset: 2px;">({{ product.metafields.reviews.count.value }} reviews)</a>
             <meta itemprop="ratingValue" content="{{ product.metafields.reviews.rating.value }}">
             <meta itemprop="reviewCount" content="{{ product.metafields.reviews.count.value }}">
           </div>
           {% endif %}
 
           <!-- Price -->
-          <div class="product-page__price" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
+          <div class="product-page__price" style="display: flex; align-items: baseline; gap: var(--space-md); margin: var(--space-md) 0; flex-wrap: wrap;" itemprop="offers" itemscope itemtype="https://schema.org/Offer">
             <meta itemprop="priceCurrency" content="{{ cart.currency.iso_code }}">
             <meta itemprop="availability" content="https://schema.org/InStock">
-            <span class="price__current">{{ product.price | money }}</span>
+            <span class="price__current" style="font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; color: var(--color-text-primary);">{{ product.price | money }}</span>
             {% if product.compare_at_price > product.price %}
-            <span class="price__compare">{{ product.compare_at_price | money }}</span>
-            <span class="price__save glass" style="padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-sm); font-size: 0.8125rem; font-weight: 600;">Save {{ product.compare_at_price | minus: product.price | money }}</span>
+            <span class="price__compare" style="font-size: 1.25rem; color: var(--color-text-muted); text-decoration: line-through;">{{ product.compare_at_price | money }}</span>
+            <span class="price__save glass" style="padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-sm); font-size: 0.8125rem; font-weight: 600; color: var(--color-success); background: rgba(16,185,129,0.1);">Save {{ product.compare_at_price | minus: product.price | money }}</span>
             {% endif %}
           </div>
 
+          <!-- Stock Status -->
+          {% if section.settings.show_stock_status and product.selected_or_first_available_variant.inventory_quantity > 0 and product.selected_or_first_available_variant.inventory_quantity < 10 %}
+          <div class="product-page__stock glass" style="display: inline-flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs) var(--space-md); border-radius: var(--radius-full); font-size: 0.8125rem; font-weight: 500; color: var(--color-warning); background: rgba(245,158,11,0.1); margin-bottom: var(--space-md);">
+            <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--color-warning); animation: pulse 1.5s ease-in-out infinite;"></span>
+            <span>Only {{ product.selected_or_first_available_variant.inventory_quantity }} left in stock</span>
+          </div>
+          {% endif %}
+
           <!-- Hook / Short Description -->
-          <div class="product-page__hook glass" style="padding: var(--space-md); border-radius: var(--radius-md); border-left: 3px solid var(--color-accent);">
+          <div class="product-page__hook glass" style="padding: var(--space-md); border-radius: var(--radius-md); border-left: 3px solid var(--color-accent); margin-bottom: var(--space-xl); font-size: 1rem; line-height: 1.7; color: var(--color-text-secondary);">
             {{ product.description | strip_html | split: '.' | first | append: '.' }}
           </div>
 
           <!-- Variant Selectors -->
           {% if product.variants.size > 1 %}
-          <div class="product-page__variants">
+          <div class="product-page__variants" style="display: flex; flex-direction: column; gap: var(--space-lg); margin-bottom: var(--space-xl);">
             {% for option in product.options_with_values %}
             <fieldset class="variant-group">
-              <legend>{{ option.name }}</legend>
-              <div class="variant-options" role="radiogroup" aria-label="{{ option.name }}">
+              <legend style="font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-secondary); margin-bottom: var(--space-sm);">{{ option.name }}</legend>
+              <div class="variant-options" role="radiogroup" aria-label="{{ option.name }}" style="display: flex; flex-wrap: wrap; gap: var(--space-sm);">
                 {% for value in option.values %}
-                  <label class="variant-option glass {% if forloop.first %}selected{% endif %}" data-variant-id="{{ value.id }}">
-                    <input type="radio" name="{{ option.name }}" value="{{ value }}" {% if forloop.first %}checked{% endif %}>
-                    <span>{{ value }}</span>
+                  {% assign variant_id = value.id %}
+                  <label class="variant-option glass {% if forloop.first %}selected{% endif %}"
+                         data-variant-id="{{ variant_id }}"
+                         style="position: relative; cursor: pointer;">
+                    <input type="radio" name="{{ option.name }}" value="{{ value }}" {% if forloop.first %}checked{% endif %} style="position: absolute; opacity: 0; pointer-events: none;">
+                    <span style="display: inline-flex; align-items: center; justify-content: center; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); font-size: 0.875rem; font-weight: 500; transition: all var(--anim-duration) ease; min-width: 48px; border: 1px solid var(--color-border);">{{ value }}</span>
                   </label>
                 {% endfor %}
               </div>
@@ -141,9 +179,9 @@
           {% endif %}
 
           <!-- Quantity -->
-          <div class="product-page__quantity">
-            <label for="quantity" class="field__label">Quantity</label>
-            <div class="qty-selector glass" style="display: inline-flex; border-radius: var(--radius-md); overflow: hidden;">
+          <div class="product-page__quantity" style="margin-bottom: var(--space-xl);">
+            <label for="quantity" class="field__label" style="font-size: 0.8125rem; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: var(--space-xs);">Quantity</label>
+            <div class="qty-selector glass" style="display: inline-flex; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--color-border);">
               <button type="button" class="qty-btn" data-action="decrease" aria-label="Decrease" style="width: 48px; height: 48px; border: none; background: transparent; color: var(--color-text-secondary); font-size: 1.25rem; transition: all var(--anim-duration) ease;">−</button>
               <input type="number" id="quantity" name="quantity" value="1" min="1" max="{{ product.selected_or_first_available_variant.inventory_quantity | default: 99 }}" class="qty-input" style="width: 72px; height: 48px; border: none; text-align: center; font-size: 1rem; font-weight: 600; background: transparent; color: var(--color-text-primary); -moz-appearance: textfield;">
               <button type="button" class="qty-btn" data-action="increase" aria-label="Increase" style="width: 48px; height: 48px; border: none; background: transparent; color: var(--color-text-secondary); font-size: 1.25rem; transition: all var(--anim-duration) ease;">+</button>
@@ -155,16 +193,16 @@
             <input type="hidden" name="id" class="form-variant-id" value="{{ product.selected_or_first_available_variant.id }}">
             <input type="hidden" name="quantity" class="form-quantity" value="1">
 
-            <button type="submit" class="btn btn--primary btn--full btn--lg" id="add-to-cart" {% unless product.selected_or_first_available_variant.available %}disabled{% endunless %} style="margin-bottom: var(--space-md);">
-              <span class="btn__text">{{ 'products.product.add_to_cart' | t }}</span>
-              <span class="btn__loader" hidden style="display: inline-flex;">
-                <svg class="spinner" viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="31.4 31.4" stroke-linecap="round"></circle></svg>
+            <button type="submit" class="btn btn--primary btn--full btn--lg" id="add-to-cart" {% unless product.selected_or_first_available_variant.available %}disabled{% endunless %} style="margin-bottom: var(--space-md); position: relative; overflow: hidden;">
+              <span class="btn__text" style="display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm);">{{ 'products.product.add_to_cart' | t }}</span>
+              <span class="btn__loader" hidden style="display: inline-flex; position: absolute; inset: 0; align-items: center; justify-content: center;">
+                <svg class="spinner" viewBox="0 0 24 24" width="22" height="22" style="animation: spin 1s linear infinite;"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="31.4 31.4" stroke-linecap="round"></circle></svg>
               </span>
             </button>
 
             {% if section.settings.show_guarantee %}
-            <p class="product-page__guarantee glass" style="display: inline-flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-full); font-size: 0.8125rem; color: var(--color-text-secondary);">
-              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" style="color: var(--color-accent);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            <p class="product-page__guarantee glass" style="display: inline-flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-full); font-size: 0.8125rem; color: var(--color-text-secondary); margin: 0 auto; max-width: fit-content;">
+              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" style="color: var(--color-accent); flex-shrink: 0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
               {{ guarantee_text }}
             </p>
             {% endif %}
@@ -172,19 +210,21 @@
 
           <!-- Shipping Info -->
           {% if section.settings.show_shipping %}
-          <div class="product-page__shipping glass" style="display: inline-flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-full); font-size: 0.875rem; color: var(--color-text-secondary); margin-top: var(--space-sm);">
-            <svg class="icon" viewBox="0 0 24 24" width="18" height="18" style="color: var(--color-accent);"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>
+          <div class="product-page__shipping glass" style="display: inline-flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-full); font-size: 0.875rem; color: var(--color-text-secondary); margin-top: var(--space-sm); margin-left: auto; margin-right: auto; max-width: fit-content;">
+            <svg class="icon" viewBox="0 0 24 24" width="18" height="18" style="color: var(--color-accent); flex-shrink: 0;"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="1" x2="6" y2="4"></line><line x1="10" y1="1" x2="10" y2="4"></line><line x1="14" y1="1" x2="14" y2="4"></line></svg>
             {{ shipping_text }}
           </div>
           {% endif %}
 
-          <!-- Payment icons -->
-          <div class="product-page__payments" style="margin-top: var(--space-lg); opacity: 0.5; font-size: 0.75rem; color: var(--color-text-muted);">
-            <span>Accepted: </span>
+          <!-- Payment Icons -->
+          {% if section.settings.show_payment_icons %}
+          <div class="product-page__payments" style="margin-top: var(--space-lg); display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); align-items: center; opacity: 0.5; font-size: 0.75rem; color: var(--color-text-muted);">
+            <span>Secure payment:</span>
             {% for type in shop.enabled_payment_types %}
               <span class="payment-icon payment-icon--{{ type | handleize }}">{{ type | payment_type_svg }}</span>
             {% endfor %}
           </div>
+          {% endif %}
 
         </div>
       </div>
@@ -192,38 +232,44 @@
     </div>
 
     <!-- BELOW FOLD: Full Description + Specs + Benefits -->
-    <div class="product-page__details">
-      <div class="product-page__description glass stagger" style="padding: var(--space-2xl); border-radius: var(--radius-xl);">
+    <div class="product-page__details" style="margin-top: var(--space-3xl);">
+      <div class="product-page__description glass stagger" style="padding: var(--space-2xl); border-radius: var(--radius-xl);" data-animate="slide-up">
         {{ product.description }}
       </div>
 
       <!-- Specs Table -->
       {% if has_specs %}
-      <div class="product-page__specs glass stagger" style="padding: var(--space-xl); border-radius: var(--radius-xl); margin-top: var(--space-xl);">
-        <h2 style="margin-bottom: var(--space-lg);">Specifications</h2>
-        <table style="width: 100%; border-collapse: collapse;">
-          <tbody>
-            {% for spec in specs %}
-            <tr style="border-bottom: 1px solid var(--color-border);">
-              <th style="width: 35%; padding: var(--space-md) 0; text-align: left; font-weight: 500; color: var(--color-text-secondary);">{{ spec.label }}</th>
-              <td style="padding: var(--space-md) 0; color: var(--color-text-primary);">{{ spec.value }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+      <div class="product-page__specs glass stagger" style="padding: var(--space-xl); border-radius: var(--radius-xl); margin-top: var(--space-xl);" data-animate="slide-up">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-lg); flex-wrap: wrap; gap: var(--space-md);">
+          <h2 style="margin: 0; font-size: 1.25rem;">Specifications</h2>
+          <span class="text-muted" style="font-size: 0.8125rem;">{{ specs.size }} specs</span>
+        </div>
+        <div style="overflow-x: auto;">
+          <table style="width: 100%; border-collapse: collapse; min-width: 400px;">
+            <tbody>
+              {% for spec in specs %}
+              <tr style="border-bottom: 1px solid var(--color-border); transition: background var(--anim-duration) ease;">
+                <th style="width: 35%; padding: var(--space-md) var(--space-lg); text-align: left; font-weight: 500; color: var(--color-text-secondary); background: var(--color-bg-secondary);">{{ spec.label }}</th>
+                <td style="padding: var(--space-md) var(--space-lg); color: var(--color-text-primary);">{{ spec.value }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
       </div>
       {% endif %}
 
       <!-- Benefits Grid -->
       {% if has_benefits %}
-      <div class="product-page__benefits stagger" style="margin-top: var(--space-xl);">
-        <h2 style="text-align: center; margin-bottom: var(--space-xl);">Why Choose {{ product.vendor }}?</h2>
+      <div class="product-page__benefits stagger" style="margin-top: var(--space-xl);" data-animate="slide-up">
+        <h2 style="text-align: center; margin-bottom: var(--space-xl); font-size: clamp(1.5rem, 3vw, 2rem);">Why Choose {{ product.vendor }}?</h2>
         <div class="benefits-grid grid grid--auto" style="gap: var(--space-md);">
           {% for benefit in benefits %}
-          <div class="benefit-card glass" style="padding: var(--space-xl); border-radius: var(--radius-xl); text-align: center; transition: all var(--anim-duration) var(--anim-easing);">
-            <span class="benefit-icon" style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: var(--radius-lg); background: linear-gradient(135deg, var(--color-accent), var(--color-accent-secondary)); color: var(--color-bg-primary); font-size: 1.5rem; margin-bottom: var(--space-md);">{{ benefit.icon }}</span>
-            <h3 style="font-size: 1.0625rem; margin-bottom: var(--space-xs);">{{ benefit.title }}</h3>
-            <p style="font-size: 0.875rem; color: var(--color-text-secondary); margin: 0; line-height: 1.6;">{{ benefit.description }}</p>
+          <div class="benefit-card glass" style="padding: var(--space-xl); border-radius: var(--radius-xl); text-align: center; transition: all var(--anim-duration) var(--anim-easing); position: relative; overflow: hidden;">
+            <span class="benefit-icon" style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: var(--radius-lg); background: linear-gradient(135deg, var(--color-accent), var(--color-accent-secondary)); color: var(--color-bg-primary); font-size: 1.5rem; margin-bottom: var(--space-md); position: relative; z-index: 1;">{{ benefit.icon }}</span>
+            <h3 style="font-size: 1.0625rem; margin-bottom: var(--space-xs); position: relative; z-index: 1;">{{ benefit.title }}</h3>
+            <p style="font-size: 0.875rem; color: var(--color-text-secondary); margin: 0; line-height: 1.6; position: relative; z-index: 1;">{{ benefit.description }}</p>
+            <div class="benefit-card__glow" style="position: absolute; inset: 0; background: linear-gradient(135deg, var(--color-accent-glow), transparent); opacity: 0; transition: opacity var(--anim-duration) ease; z-index: 0;"></div>
           </div>
           {% endfor %}
         </div>
@@ -231,9 +277,9 @@
       {% endif %}
 
       <!-- Guarantee CTA -->
-      <div class="product-page__final-cta glass stagger" style="margin-top: var(--space-2xl); padding: var(--space-2xl); border-radius: var(--radius-xl); text-align: center; background: linear-gradient(135deg, rgba(0,212,170,0.1), rgba(99,102,241,0.1)); border-color: var(--color-accent-glow);">
-        <h2 style="margin-bottom: var(--space-sm);">Still not sure?</h2>
-        <p style="color: var(--color-text-secondary); margin-bottom: var(--space-lg); max-width: 600px; margin-left: auto; margin-right: auto;">{{ guarantee_text }} — no questions, no hassle.</p>
+      <div class="product-page__final-cta glass stagger" style="margin-top: var(--space-2xl); padding: var(--space-2xl); border-radius: var(--radius-xl); text-align: center; background: linear-gradient(135deg, rgba(0,212,170,0.1), rgba(99,102,241,0.1)); border-color: var(--color-accent-glow);" data-animate="slide-up">
+        <h2 style="margin-bottom: var(--space-sm); font-size: clamp(1.5rem, 3vw, 2rem);">Still not sure?</h2>
+        <p style="color: var(--color-text-secondary); margin-bottom: var(--space-lg); max-width: 600px; margin-left: auto; margin-right: auto; font-size: 1rem;">{{ guarantee_text }} — no questions, no hassle.</p>
         <form action="/cart/add" method="post" class="product-page__form" novalidate style="max-width: 320px; margin: 0 auto;">
           <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
           <input type="hidden" name="quantity" value="1">
@@ -250,38 +296,10 @@
 </div>
 
 <style>
-  .product-page { padding: var(--space-xl) 0 var(--space-4xl); }
-  .breadcrumb { margin-bottom: var(--space-xl); font-size: 0.8125rem; }
-  .breadcrumb__link { color: var(--color-text-muted); transition: color var(--anim-duration) ease; }
-  .breadcrumb__link:hover { color: var(--color-accent); }
-  .breadcrumb__sep { color: var(--color-text-muted); }
-  .breadcrumb__current { color: var(--color-text-primary); font-weight: 500; }
+  /* Hover zoom hint */
+  .product-page__main-image:hover .product-page__zoom-hint { opacity: 1; }
 
-  /* Grid Layout */
-  .product-page__grid {
-    display: grid;
-    gap: var(--space-2xl);
-    align-items: start;
-  }
-  .product-page[data-layout="split"] .product-page__grid {
-    grid-template-columns: 1fr 1fr;
-  }
-  .product-page[data-layout="stacked"] .product-page__grid {
-    grid-template-columns: 1fr;
-  }
-  @media (max-width: 1024px) {
-    .product-page__grid { grid-template-columns: 1fr !important; }
-  }
-
-  /* Gallery */
-  .product-page__main-image { aspect-ratio: 1; position: relative; background: var(--color-bg-tertiary); }
-  .product-page__media-wrapper { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-  .product-page__media-wrapper img,
-  .product-page__media-wrapper video { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--anim-easing); }
-  .product-page[data-enable-zoom="true"] .product-page__main-image:hover .product-page__media-wrapper img { transform: scale(1.05); }
-
-  .product-page__thumbnails { display: flex; gap: var(--space-sm); margin-top: var(--space-md); overflow-x: auto; padding-bottom: var(--space-xs); scroll-snap-type: x mandatory; }
-  .product-page__thumb { flex: 0 0 88px; aspect-ratio: 1; cursor: pointer; transition: all var(--anim-duration) ease; scroll-snap-align: start; opacity: 0.6; }
+  /* Thumbnails */
   .product-page__thumb:hover { opacity: 0.8; transform: translateY(-2px); }
   .product-page__thumb.is-active { opacity: 1; border-color: var(--color-accent); box-shadow: 0 0 0 2px var(--color-accent-glow); }
   .product-page__thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-sm); }
@@ -289,81 +307,58 @@
   .product-page__gallery-trust { display: none; }
   @media (max-width: 768px) { .product-page__gallery-trust { display: block; } }
 
-  /* Info */
-  .product-page__info-inner { position: sticky; top: 100px; }
+  /* Sticky ATC mobile */
   @media (max-width: 768px) {
-    .product-page[data-sticky-atc="true"] .product-page__info-inner { position: static; }
-    .product-page[data-sticky-atc="true"] .product-page__form { position: fixed; bottom: 0; left: 0; right: 0; padding: var(--space-md) var(--space-lg); background: var(--color-bg-secondary); backdrop-filter: blur(var(--glass-blur)); border-top: 1px solid var(--color-border); z-index: var(--z-sticky); box-shadow: var(--shadow-xl); }
+    .product-page[data-sticky-atc="true"] .product-page__form {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      padding: var(--space-md) var(--space-lg);
+      background: var(--color-bg-secondary);
+      backdrop-filter: blur(var(--glass-blur));
+      border-top: 1px solid var(--color-border);
+      z-index: var(--z-sticky);
+      box-shadow: var(--shadow-xl);
+      transform: translateY(100%);
+      transition: transform var(--anim-duration) var(--anim-easing);
+    }
+    .product-page[data-sticky-atc="true"].atc-visible .product-page__form {
+      transform: translateY(0);
+    }
   }
 
-  .product-page__brand { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--color-accent); font-weight: 600; margin-bottom: var(--space-xs); }
-  .product-page__title { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; margin-bottom: var(--space-md); }
-
-  .product-page__rating { margin-bottom: var(--space-md); }
-  .stars { display: flex; gap: 2px; color: var(--color-warning); font-size: 1.125rem; }
-  .rating-count { margin-left: var(--space-sm); font-size: 0.875rem; color: var(--color-text-muted); }
-
-  .product-page__price { display: flex; align-items: baseline; gap: var(--space-md); margin: var(--space-md) 0; flex-wrap: wrap; }
-  .price__current { font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; color: var(--color-text-primary); }
-  .price__compare { font-size: 1.25rem; color: var(--color-text-muted); text-decoration: line-through; }
-  .price__save { color: var(--color-success); }
-
-  .product-page__hook { font-size: 1rem; line-height: 1.7; margin-bottom: var(--space-xl); }
-
-  /* Variants */
-  .product-page__variants { display: flex; flex-direction: column; gap: var(--space-lg); margin-bottom: var(--space-xl); }
-  .variant-group legend { font-size: 0.8125rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-secondary); margin-bottom: var(--space-sm); }
-  .variant-options { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
-  .variant-option { position: relative; }
-  .variant-option input { position: absolute; opacity: 0; pointer-events: none; }
-  .variant-option span { display: inline-flex; align-items: center; justify-content: center; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: all var(--anim-duration) ease; min-width: 48px; }
-  .variant-option:hover span { background: var(--color-bg-tertiary); }
-  .variant-option input:checked + span { background: var(--color-accent); color: var(--color-bg-primary); box-shadow: var(--shadow-glow); }
+  /* Variant options */
+  .variant-option span {
+    border: 1px solid var(--color-border);
+    background: transparent;
+  }
+  .variant-option:hover span {
+    background: var(--color-bg-tertiary);
+    border-color: var(--color-border-strong);
+  }
+  .variant-option input:checked + span {
+    background: linear-gradient(135deg, var(--color-accent), var(--color-accent-secondary));
+    color: var(--color-bg-primary);
+    border-color: transparent;
+    box-shadow: var(--shadow-glow);
+  }
 
   /* Quantity */
-  .product-page__quantity { margin-bottom: var(--space-xl); }
   .qty-btn:hover { color: var(--color-accent); background: var(--color-bg-tertiary); }
   .qty-input { -moz-appearance: textfield; }
   .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-  /* CTA */
-  .product-page__form { }
-  .btn__loader { animation: spin 1s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  /* Stock pulse */
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 
-  .product-page__guarantee { margin-top: var(--space-md); }
-  .product-page__shipping { margin-top: var(--space-md); }
+  /* Specs table hover */
+  .product-page__specs tbody tr:hover { background: var(--color-bg-tertiary); }
 
-  .product-page__payments { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
-  .payment-icon { display: inline-block; height: 20px; opacity: 0.6; }
-
-  /* Details */
-  .product-page__details { margin-top: var(--space-3xl); }
-  .product-page__description { font-size: 1rem; line-height: 1.8; }
-  .product-page__description h2 { font-size: 1.5rem; margin: var(--space-xl) 0 var(--space-md); }
-  .product-page__description h3 { font-size: 1.25rem; margin: var(--space-lg) 0 var(--space-sm); }
-  .product-page__description ul, .product-page__description ol { margin: var(--space-md) 0; padding-left: var(--space-xl); }
-  .product-page__description li { margin: var(--space-xs) 0; }
-  .product-page__description blockquote { margin: var(--space-lg) 0; padding: var(--space-md) var(--space-lg); border-left: 3px solid var(--color-accent); background: var(--color-bg-secondary); font-style: italic; border-radius: 0 var(--radius-md) var(--radius-md) 0; }
-  .product-page__description table { width: 100%; border-collapse: collapse; margin: var(--space-lg) 0; }
-  .product-page__description th, .product-page__description td { padding: var(--space-md); border: 1px solid var(--color-border); text-align: left; }
-  .product-page__description th { background: var(--color-bg-tertiary); font-weight: 600; }
-
-  /* Specs */
-  .product-page__specs h2 { font-size: 1.25rem; }
-
-  /* Benefits */
-  .benefit-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); border-color: var(--color-accent-glow); }
-  .benefit-card h3 { font-size: 1rem; }
-  .benefit-card p { font-size: 0.875rem; }
-
-  /* Final CTA */
-  .product-page__final-cta h2 { font-size: 1.5rem; }
-  .product-page__final-cta p { font-size: 1rem; }
-
-  /* Trust row */
-  .trust-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-md); }
-  .trust-item { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: 0.75rem; color: var(--color-text-secondary); }
+  /* Benefit card hover */
+  .benefit-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+    border-color: var(--color-accent-glow);
+  }
+  .benefit-card:hover .benefit-card__glow { opacity: 1; }
 
   /* Animations */
   .stagger > * { opacity: 0; animation: slide-up var(--anim-duration) var(--anim-easing) forwards; }
@@ -373,6 +368,12 @@
   .stagger > *:nth-child(4) { animation-delay: 300ms; }
   .stagger > *:nth-child(5) { animation-delay: 400ms; }
   .stagger > *:nth-child(6) { animation-delay: 500ms; }
+
+  [data-animate="slide-up"] { opacity: 0; animation: slide-up var(--anim-duration) var(--anim-easing) forwards; }
+  [data-animate="slide-up"].animate-in { opacity: 1; }
+
+  @keyframes slide-up { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 
 <script>
@@ -380,35 +381,67 @@
     const section = document.currentScript.closest('.product-page');
     if (!section) return;
 
-    // Thumbnail switching
-    const mainWrapper = section.querySelector('.product-page__media-wrapper');
-    const thumbs = section.querySelectorAll('.product-page__thumb');
-    thumbs.forEach(thumb => {
-      thumb.addEventListener('click', () => {
-        thumbs.forEach(t => t.classList.remove('is-active'));
-        thumb.classList.add('is-active');
-        const newMedia = thumb.querySelector('img, video, model-viewer').cloneNode(true);
-        if (mainWrapper) {
-          mainWrapper.innerHTML = '';
-          mainWrapper.appendChild(newMedia);
-        }
-      });
+    // Parse variant map
+    const variantMapStr = section.dataset.variantMap || '';
+    const variantMap = new Map();
+    variantMapStr.split('|').forEach(pair => {
+      const [key, id] = pair.split('::');
+      if (key && id) variantMap.set(key, id);
     });
 
-    // Variant selection
+    // DOM elements
+    const mainWrapper = section.querySelector('.product-page__media-wrapper');
+    const thumbs = section.querySelectorAll('.product-page__thumb');
     const variantInputs = section.querySelectorAll('.variant-option input');
+    const variantLabels = section.querySelectorAll('.variant-option');
     const variantIdInput = section.querySelector('.form-variant-id');
     const qtyInput = section.querySelector('.qty-input');
     const formQtyInput = section.querySelector('.form-quantity');
     const addToCartBtn = section.querySelector('#add-to-cart');
+    const form = section.querySelector('.product-page__form');
 
-    variantInputs.forEach(input => {
-      input.addEventListener('change', () => {
-        variantInputs.forEach(i => i.parentElement.classList.toggle('selected', i.checked));
-        const variantId = input.closest('[data-variant-id]')?.dataset.variantId || input.value;
+    // Thumbnail switching
+    thumbs.forEach(thumb => {
+      thumb.addEventListener('click', () => {
+        thumbs.forEach(t => t.classList.remove('is-active'));
+        thumb.classList.add('is-active');
+        const newMedia = thumb.querySelector('img, video, model-viewer');
+        if (newMedia && mainWrapper) {
+          mainWrapper.innerHTML = '';
+          mainWrapper.appendChild(newMedia.cloneNode(true));
+        }
+      });
+    });
+
+    // Variant selection - maps to actual Shopify variant IDs
+    function updateSelectedVariant() {
+      const selectedValues = [];
+      variantInputs.forEach(input => {
+        if (input.checked) {
+          selectedValues.push(input.value);
+          input.parentElement.classList.add('selected');
+        } else {
+          input.parentElement.classList.remove('selected');
+        }
+      });
+
+      const key = selectedValues.join('||');
+      const variantId = variantMap.get(key);
+
+      if (variantId) {
         if (variantIdInput) variantIdInput.value = variantId;
         if (formQtyInput && qtyInput) formQtyInput.value = qtyInput.value;
-      });
+
+        // Update max quantity
+        const variant = Array.from({{ product.variants | json }}).find(v => v.id == variantId);
+        if (variant && qtyInput) {
+          qtyInput.max = variant.inventory_quantity || 99;
+        }
+      }
+    }
+
+    variantInputs.forEach(input => {
+      input.addEventListener('change', updateSelectedVariant);
     });
 
     // Quantity
@@ -429,7 +462,6 @@
     }
 
     // Add to cart loading state
-    const form = section.querySelector('.product-page__form');
     if (form && addToCartBtn) {
       form.addEventListener('submit', () => {
         addToCartBtn.disabled = true;
@@ -440,18 +472,32 @@
       });
     }
 
-    // Sticky ATC on mobile
-    if (section.dataset.stickyAtc === 'true') {
-      const formEl = section.querySelector('.product-page__form');
+    // Sticky ATC visibility on mobile
+    if (section.dataset.stickyAtc === 'true' && window.innerWidth <= 768) {
       const infoInner = section.querySelector('.product-page__info-inner');
-      if (formEl && infoInner && window.innerWidth <= 768) {
+      const atcForm = section.querySelector('.product-page__form');
+      if (infoInner && atcForm) {
         const observer = new IntersectionObserver((entries) => {
           entries.forEach(entry => {
-            formEl.style.position = entry.isIntersecting ? 'static' : 'fixed';
+            section.classList.toggle('atc-visible', !entry.isIntersecting);
           });
         }, { rootMargin: '0px 0px -100px 0px' });
         observer.observe(infoInner);
       }
+    }
+
+    // Scroll animations for below-fold content
+    if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('animate-in');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: '0px 0px -50px 0px', threshold: 0.1 });
+
+      section.querySelectorAll('[data-animate]').forEach(el => observer.observe(el));
     }
   })();
 </script>
